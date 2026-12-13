@@ -27,7 +27,7 @@ export function useScrollReveal(options: { threshold?: number; rootMargin?: stri
     // Safety fallback: ensure content is ALWAYS visible even if intersection observer is delayed
     const fallbackTimer = setTimeout(() => {
       setIsVisible(true);
-    }, 350);
+    }, 120);
 
     const observer = new IntersectionObserver(
       ([entry]) => {

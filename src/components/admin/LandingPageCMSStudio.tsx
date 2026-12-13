@@ -2370,7 +2370,7 @@ export default function LandingPageCMSStudio() {
                   rows={2}
                   value={ctaBanner.subtitle}
                   onChange={(e) => updateCTABanner({ subtitle: e.target.value })}
-                  placeholder="Free nationwide delivery on orders over NPR 2,000..."
+                  placeholder="Free nationwide delivery on orders over NPR 20,000..."
                   className="w-full bg-[#0a0e17] border border-slate-800 text-white text-xs px-3.5 py-2.5 rounded-xl focus:border-red-500 focus:outline-none"
                 />
               </div>

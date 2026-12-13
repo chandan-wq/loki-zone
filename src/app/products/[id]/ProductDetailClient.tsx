@@ -35,11 +35,12 @@ import {
 import { PRODUCTS, Product } from "@/data/products";
 import { useCartStore } from "@/store/useCartStore";
 import { useAdminStore } from "@/store/useAdminStore";
+import { createWhatsAppProductInquiryUrl } from "@/lib/whatsapp";
 
 export default function ProductDetailClient({ productId }: { productId: string }) {
   const router = useRouter();
   const [isMounted, setIsMounted] = useState(false);
-  const { products: storeProducts } = useAdminStore();
+  const { products: storeProducts, storeSettings } = useAdminStore();
 
   useEffect(() => {
     setIsMounted(true);
@@ -127,50 +128,16 @@ export default function ProductDetailClient({ productId }: { productId: string }
   const [deliveryCity, setDeliveryCity] = useState("Kathmandu");
 
   // Reviews System
-  const [reviewsList, setReviewsList] = useState<
-    {
-      id: string;
-      name: string;
-      city: string;
-      role?: string;
-      rating: number;
-      date: string;
-      comment: string;
-      verified?: boolean;
-    }[]
-  >([
-    {
-      id: "rev-1",
-      name: "Rabin Shrestha",
-      city: "Kathmandu",
-      role: "Club League Player",
-      rating: 5,
-      date: "2 days ago",
-      comment: "Incredible build quality and grip! The feedback on topspin loop rallies is crisp and predictable. Arrived inside Kathmandu in less than 24 hours.",
-      verified: true,
-    },
-    {
-      id: "rev-2",
-      name: "Prabhat Maharjan",
-      city: "Lalitpur",
-      role: "ITTF National Ranked",
-      rating: 5,
-      date: "1 week ago",
-      comment: "100% authentic LOKI gear. Very satisfied with the weight balance and edge finish. Recommended to all table tennis academy players in Nepal.",
-      verified: true,
-    },
-    {
-      id: "rev-3",
-      name: "Anil Gurung",
-      city: "Pokhara",
-      role: "Intermediate Attacker",
-      rating: 5,
-      date: "2 weeks ago",
-      comment: "Super fast courier delivery to Pokhara. Packaging was secure with shockproof bubble wrap. Product exceeds expectations!",
-      verified: true,
-    },
-  ]);
-  const [reviewEligibility, setReviewEligibility] = useState<{
+  const [reviewsList, setReviewsList] = useState<{
+    id: string;
+    name: string;
+    city: string;
+    role?: string;
+    rating: number;
+    date: string;
+    comment: string;
+    verified?: boolean;
+  }[]>([]);  const [reviewEligibility, setReviewEligibility] = useState<{
     isLoggedIn: boolean;
     isAdmin: boolean;
     isVerifiedBuyer: boolean;
@@ -203,7 +170,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
         const res = await fetch(`/api/reviews?productId=${encodeURIComponent(productId)}`);
         const data = await res.json();
         if (active && data.success) {
-          if (Array.isArray(data.reviews) && data.reviews.length > 0) {
+          if (Array.isArray(data.reviews)) {
             setReviewsList(
               data.reviews.map((r: any) => ({
                 id: r.id,
@@ -213,7 +180,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
                 rating: r.rating || 5,
                 date: r.date,
                 comment: r.comment,
-                verified: r.verified !== false,
+                verified: Boolean(r.verified),
               }))
             );
           }
@@ -276,7 +243,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
       }
 
       const rev = data.review;
-      setReviewsList((prev) => [
+      if (!data.review.pending) setReviewsList((prev) => [
         {
           id: rev.id,
           name: rev.playerName,
@@ -613,12 +580,12 @@ export default function ProductDetailClient({ productId }: { productId: string }
                       />
                     ))}
                     <span className="text-xs font-bold text-gray-800 ml-1">
-                      {product.rating.toFixed(1)}
+                      {reviewsList.length ? (reviewsList.reduce((sum, review) => sum + review.rating, 0) / reviewsList.length).toFixed(1) : "—"}
                     </span>
                   </div>
                   <span className="text-xs text-gray-400">•</span>
                   <span className="text-xs text-gray-500 font-medium">
-                    {product.reviewsCount} verified reviews
+                    {reviewsList.length} verified reviews
                   </span>
                   {product.weeklyVelocity && product.weeklyVelocity > 25 && (
                     <>
@@ -941,9 +908,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
 
                 {/* WhatsApp Inquire Link */}
                 <a
-                  href={`https://wa.me/9779841000000?text=${encodeURIComponent(
-                    `Namaste LOKI ZONE! I want to inquire about ordering ${product.name} (NPR ${product.price.toLocaleString()}).`
-                  )}`}
+                  href={createWhatsAppProductInquiryUrl(storeSettings.whatsappNumber, { id: product.id, name: product.name, price: product.price, brand: product.brand }) || "/contact"}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full h-11 rounded-2xl font-bold text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 flex items-center justify-center gap-2 transition shadow-xs"
@@ -985,11 +950,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
                       )}
                     </span>
                     <span className="font-bold text-red-600">
-                      {product.price >= 2000
-                        ? "🎉 FREE Delivery"
-                        : ["Kathmandu", "Lalitpur", "Bhaktapur"].includes(deliveryCity)
-                        ? "NPR 100"
-                        : "NPR 250"}
+                      {`NPR ${["Kathmandu", "Lalitpur", "Bhaktapur"].includes(deliveryCity) ? storeSettings.deliveryInsideValley : storeSettings.deliveryOutsideValley} · free on orders NPR ${storeSettings.freeShippingThreshold.toLocaleString()}+`}
                     </span>
                   </div>
                 </div>
@@ -999,10 +960,10 @@ export default function ProductDetailClient({ productId }: { productId: string }
               <div className="grid grid-cols-3 gap-1.5 sm:gap-2 pt-4 border-t border-gray-100 text-center">
                 <div className="flex flex-col items-center p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-gray-50/70 border border-gray-100">
                   <Truck className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-red-600 mb-1" />
-                  <span className="text-xs sm:text-sm font-bold text-gray-950 leading-tight">
+                    <span className="text-xs sm:text-sm font-bold text-gray-950 leading-tight">
                     Free Delivery
                   </span>
-                  <span className="text-[10px] sm:text-xs text-gray-500 mt-0.5">Over NPR 2,000</span>
+                    <span className="text-[10px] sm:text-xs text-gray-500 mt-0.5">Orders NPR {storeSettings.freeShippingThreshold.toLocaleString()}+</span>
                 </div>
 
                 <div className="flex flex-col items-center p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-gray-50/70 border border-gray-100">
@@ -1203,7 +1164,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
                 VERIFIED PLAYER FEEDBACK
               </span>
               <h2 className="text-2xl sm:text-3xl font-black text-gray-950 tracking-tight mt-1">
-                Customer Reviews ({reviewsList.length + product.reviewsCount})
+                Customer Reviews ({reviewsList.length})
               </h2>
               <div className="flex items-center gap-2 mt-2">
                 <div className="flex items-center text-amber-500">
@@ -1211,11 +1172,9 @@ export default function ProductDetailClient({ productId }: { productId: string }
                     <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
                   ))}
                 </div>
-                <span className="text-xs font-black text-gray-900">4.9 out of 5</span>
+                <span className="text-xs font-black text-gray-900">{reviewsList.length ? `${(reviewsList.reduce((sum, review) => sum + review.rating, 0) / reviewsList.length).toFixed(1)} out of 5` : "No ratings yet"}</span>
                 <span className="text-xs text-gray-400">•</span>
-                <span className="text-xs text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                  100% Genuine ITTF Verified
-                </span>
+                {reviewsList.length > 0 && <span className="text-xs text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Verified purchase reviews</span>}
               </div>
             </div>
 
@@ -1276,7 +1235,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
               {reviewSuccess ? (
                 <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-xs font-bold flex items-center gap-2">
                   <Check className="w-4 h-4 text-emerald-600" />
-                  <span>Thank you! Your verified player review has been published.</span>
+                  <span>धन्यवाद! तपाईंको समीक्षा जाँचका लागि पठाइयो। स्वीकृत भएपछि देखिनेछ।</span>
                 </div>
               ) : (
                 <>
@@ -1427,7 +1386,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
                     <span className="text-[10px] text-gray-500">{rev.city} • {rev.role}</span>
                   </div>
                   <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                    Verified Buyer
+                    {rev.verified ? "Verified Buyer" : "Sample Review"}
                   </span>
                 </div>
               </div>

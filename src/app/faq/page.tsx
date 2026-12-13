@@ -17,7 +17,7 @@ export default function FAQPage() {
     },
     {
       q: "How does the Free Delivery offer work?",
-      a: "Orders totaling NPR 2,000 or more automatically qualify for FREE express nationwide delivery anywhere across Nepal! For orders under NPR 2,000, a flat standard delivery fee of NPR 150 applies.",
+      a: "Orders totaling NPR 20,000 or more automatically qualify for FREE nationwide delivery. Standard delivery charges apply to orders under NPR 20,000.",
     },
     {
       q: "What payment methods are supported?",

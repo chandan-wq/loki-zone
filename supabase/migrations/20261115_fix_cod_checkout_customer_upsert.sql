@@ -33,7 +33,7 @@ DECLARE
   v_settings RECORD;
   v_base_delivery_fee NUMERIC := 100;
   v_delivery_fee NUMERIC := 100;
-  v_free_threshold NUMERIC := 2000;
+  v_free_threshold NUMERIC := 20000;
   v_subtotal NUMERIC := 0;
   v_discount NUMERIC := 0;
   v_net_subtotal NUMERIC := 0;
@@ -98,7 +98,7 @@ BEGIN
   SELECT 
     COALESCE((value->>'deliveryInsideValley')::numeric, 100) AS inside,
     COALESCE((value->>'deliveryOutsideValley')::numeric, 250) AS outside,
-    COALESCE((value->>'freeShippingThreshold')::numeric, 2000) AS threshold
+    COALESCE((value->>'freeShippingThreshold')::numeric, 20000) AS threshold
   INTO v_settings
   FROM public.store_settings WHERE key = 'general';
 
@@ -110,7 +110,7 @@ BEGIN
       v_base_delivery_fee := v_settings.outside;
     END IF;
   ELSE
-    v_free_threshold := 2000;
+    v_free_threshold := 20000;
     IF lower(v_norm_city) IN ('kathmandu', 'lalitpur', 'bhaktapur') THEN
       v_base_delivery_fee := 100;
     ELSE

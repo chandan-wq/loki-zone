@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import WhatsAppFloatingButton from "@/components/WhatsAppFloatingButton";
 
 // Lazy-load off-screen interactive widgets to maximize initial page open speed
 const CartDrawer = dynamic(() => import("@/components/CartDrawer"));
@@ -160,6 +161,7 @@ export default function RootLayout({
           <main className="flex-1">{children}</main>
           <Footer />
           <CartDrawer />
+          <WhatsAppFloatingButton />
           <Suspense fallback={null}>
             <LokiAIAgent />
           </Suspense>

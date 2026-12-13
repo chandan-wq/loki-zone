@@ -68,6 +68,7 @@ export interface StoreSettingsCMS {
   deliveryInsideValley: number;
   deliveryOutsideValley: number;
   freeShippingThreshold: number;
+  whatsappNumber: string;
   vatRate: number;
 }
 
@@ -100,6 +101,7 @@ export interface ReviewCMS {
   comment: string;
   date: string;
   verified: boolean;
+  isApproved?: boolean;
 }
 
 export interface FAQItemCMS {
@@ -819,10 +821,11 @@ export const useAdminStore = create<AdminState>()(
     storeName: "LOKI ZONE NEPAL",
     supportPhone: "+977 9841-000000",
     supportEmail: "support@lokizone.com.np",
-    announcementText: "🚚 Free Nationwide Delivery on orders over NPR 2,000 | Official ITTF 2026 Collection Live",
+    announcementText: "🚚 Free Nationwide Delivery on orders over NPR 20,000 | Official ITTF 2026 Collection Live",
     deliveryInsideValley: 100,
     deliveryOutsideValley: 250,
-    freeShippingThreshold: 2000,
+    freeShippingThreshold: 20000,
+    whatsappNumber: "",
     vatRate: 0,
   },
 
@@ -833,53 +836,8 @@ export const useAdminStore = create<AdminState>()(
       storeSettings: { ...state.storeSettings, ...newSettings },
     })),
 
-  // Customer & Player Reviews
-  reviews: [
-    {
-      id: "REV-001",
-      playerName: "Rohan Sharma",
-      roleOrClub: "National League Player • Kathmandu TT Club",
-      rating: 5,
-      equipment: "LOKI Dragon 10 Carbon Racket",
-      comment:
-        "The LOKI Dragon 10 Carbon blade offers phenomenal crispness on third-ball attacks. Outstanding speed with no loss of touch on short pushes. Arrived in Kathmandu within 24 hours!",
-      date: "Oct 15, 2026",
-      verified: true,
-    },
-    {
-      id: "REV-002",
-      playerName: "Aayush Adhikari",
-      roleOrClub: "Pokhara Table Tennis Academy",
-      rating: 5,
-      equipment: "LOKI RXTON 3 Rubber Sheet",
-      comment:
-        "The arc and spin generation on topspin loop drives with RXTON 3 is massive. Very grippy top sheet and resilient sponge. Best genuine TT equipment shop in Nepal.",
-      date: "Oct 10, 2026",
-      verified: true,
-    },
-    {
-      id: "REV-003",
-      playerName: "Bikash Shrestha",
-      roleOrClub: "Senior Coach • Lalitpur Club",
-      rating: 5,
-      equipment: "LOKI Tournament Series",
-      comment:
-        "Finally, an authorized supplier in Nepal delivering genuine ITTF-certified gear without exaggerated grey-market prices. Recommended to all our junior and senior squad members.",
-      date: "Sep 28, 2026",
-      verified: true,
-    },
-    {
-      id: "REV-004",
-      playerName: "Suman Thapa",
-      roleOrClub: "Inter-College Champion • New Baneshwor",
-      rating: 5,
-      equipment: "LOKI Swift Court Shoes",
-      comment:
-        "The gum rubber outsole grip on the Swift shoes completely stops court slipping during lateral recovery steps. Lightweight, cushioned, and very durable.",
-      date: "Sep 18, 2026",
-      verified: true,
-    },
-  ],
+  // Public reviews are loaded from the verified review API, not seeded copy.
+  reviews: [],
 
   setReviews: (reviews) => set({ reviews }),
 
@@ -952,7 +910,7 @@ export const useAdminStore = create<AdminState>()(
     eyebrow: "READY TO PLAY?",
     title: "Get The Best Table Tennis Gear in Nepal",
     subtitle:
-      "Free nationwide delivery on orders over NPR 2,000. 100% genuine ITTF approved products.",
+      "Free nationwide delivery on orders over NPR 20,000. 100% genuine ITTF approved products.",
     primaryBtnText: "Shop All Products",
     primaryBtnLink: "/category/all",
     secondaryBtnText: "Contact Us / WhatsApp",

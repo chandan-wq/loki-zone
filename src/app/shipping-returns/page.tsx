@@ -6,7 +6,7 @@ import { Truck, RotateCcw, Clock, ShieldCheck, CheckCircle2, Phone, ArrowRight }
 export const metadata: Metadata = {
   title: "Shipping & Returns Policy | LOKI ZONE Table Tennis Nepal",
   description:
-    "Information regarding fast delivery across Nepal, free shipping over NPR 2,000, and our hassle-free 7-day replacement guarantee.",
+    "Information regarding fast delivery across Nepal, free shipping over NPR 20,000, and our hassle-free 7-day replacement guarantee.",
 };
 
 export default function ShippingReturnsPage() {
@@ -29,9 +29,9 @@ export default function ShippingReturnsPage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
           <div className="p-6 rounded-2xl bg-gray-50 border border-gray-100 space-y-2">
             <Truck className="w-6 h-6 text-red-600" />
-            <h3 className="font-bold text-sm text-gray-950">Free Delivery Over NPR 2,000</h3>
+            <h3 className="font-bold text-sm text-gray-950">Free Delivery Over NPR 20,000</h3>
             <p className="text-xs text-gray-500 leading-relaxed">
-              Standard orders above NPR 2,000 qualify for 100% free nationwide express delivery.
+              Orders totaling NPR 20,000 or more qualify for free nationwide delivery.
             </p>
           </div>
 
@@ -65,14 +65,14 @@ export default function ShippingReturnsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <div className="p-4 rounded-xl bg-white border border-gray-200 space-y-1">
                 <span className="font-bold text-gray-900 block text-sm">Inside Kathmandu Valley</span>
-                <span className="text-red-600 font-semibold block">NPR 100 (Free over NPR 2,000)</span>
+                <span className="text-red-600 font-semibold block">NPR 100 (Free over NPR 20,000)</span>
                 <span className="text-gray-500 text-[11px] block">
                   Delivered via direct rider within 24 hours of order confirmation.
                 </span>
               </div>
               <div className="p-4 rounded-xl bg-white border border-gray-200 space-y-1">
                 <span className="font-bold text-gray-900 block text-sm">Outside Kathmandu Valley</span>
-                <span className="text-red-600 font-semibold block">NPR 250 (Free over NPR 2,000)</span>
+                <span className="text-red-600 font-semibold block">NPR 250 (Free over NPR 20,000)</span>
                 <span className="text-gray-500 text-[11px] block">
                   Dispatched via Express Courier (Pokhara, Chitwan, Butwal, Biratnagar, Dharan, etc.) in 24-48 hours.
                 </span>

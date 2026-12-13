@@ -4,7 +4,6 @@ import { createClerkClient, verifyToken } from "@clerk/backend";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getVerifiedAdmin } from "@/lib/adminAuthServer";
 import { extractClerkEmail } from "@/lib/adminAuth";
-import { DEFAULT_REVIEWS } from "../admin/reviews/route";
 
 interface ReviewEligibility {
   isLoggedIn: boolean;
@@ -158,12 +157,14 @@ async function resolveReviewerEligibility(
     const orderIds = customerOrders.map((o) => o.id);
     const { data: matchedItems, error: itemsErr } = await supabase
       .from("order_items")
-      .select("id")
+      .select("id, order_id")
       .in("order_id", orderIds)
       .eq("product_id", productId)
-      .limit(1);
-
-    const hasPurchased = Boolean(!itemsErr && matchedItems && matchedItems.length > 0);
+      .limit(50);
+    const deliveredOrderIds = new Set(
+      customerOrders.filter((order) => order.order_status?.toLowerCase() === "delivered").map((order) => order.id)
+    );
+    const hasPurchased = Boolean(!itemsErr && matchedItems?.some((item) => deliveredOrderIds.has(item.order_id)));
 
     return {
       isLoggedIn: true,
@@ -195,7 +196,8 @@ export async function GET(req: NextRequest) {
     let query = supabase
       .from("reviews")
       .select("*")
-      .eq("is_approved", true);
+      .eq("is_approved", true)
+      .eq("verified", true);
 
     if (productId) {
       query = query.eq("product_id", productId);
@@ -206,27 +208,13 @@ export async function GET(req: NextRequest) {
     // Resolve viewer's review eligibility
     const eligibility = await resolveReviewerEligibility(req, productId);
 
-    if (error || !reviews || reviews.length === 0) {
-      // If product-specific reviews are empty, return empty list or fallback reviews
-      const fallbackList = productId
-        ? []
-        : DEFAULT_REVIEWS.map((r) => ({
-            id: r.id,
-            productId: null,
-            playerName: r.player_name,
-            roleOrClub: r.role_or_club,
-            rating: Number(r.rating) || 5,
-            equipment: r.equipment,
-            comment: r.comment,
-            date: r.date,
-            verified: Boolean(r.verified),
-          }));
-
+    if (error) {
+      console.error("[Reviews Fetch Error]:", error);
       return NextResponse.json({
-        success: true,
-        reviews: fallbackList,
+        success: false,
+        reviews: [],
         eligibility,
-      });
+      }, { status: 500 });
     }
 
     const mapped = reviews.map((r) => ({
@@ -248,18 +236,8 @@ export async function GET(req: NextRequest) {
     });
   } catch (err: any) {
     return NextResponse.json({
-      success: true,
-      reviews: DEFAULT_REVIEWS.map((r) => ({
-        id: r.id,
-        productId: null,
-        playerName: r.player_name,
-        roleOrClub: r.role_or_club,
-        rating: Number(r.rating) || 5,
-        equipment: r.equipment,
-        comment: r.comment,
-        date: r.date,
-        verified: Boolean(r.verified),
-      })),
+      success: false,
+      reviews: [],
       eligibility: {
         isLoggedIn: false,
         isAdmin: false,
@@ -268,7 +246,7 @@ export async function GET(req: NextRequest) {
         reviewerName: null,
         reviewerEmail: null,
       },
-    });
+    }, { status: 500 });
   }
 }
 
@@ -351,7 +329,7 @@ export async function POST(req: NextRequest) {
       comment: comment.trim(),
       date: formattedDate,
       verified: true,
-      is_approved: true,
+      is_approved: eligibility.isAdmin,
     };
 
     const { error: insertErr } = await supabase.from("reviews").insert(newRecord);
@@ -376,6 +354,7 @@ export async function POST(req: NextRequest) {
         comment: newRecord.comment,
         date: newRecord.date,
         verified: newRecord.verified,
+        pending: !newRecord.is_approved,
       },
     });
   } catch (err: any) {

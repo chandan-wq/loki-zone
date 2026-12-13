@@ -14,7 +14,7 @@ export default function PlayerReviewsSection() {
     fetch("/api/reviews")
       .then((res) => res.json())
       .then((data) => {
-        if (data.success && Array.isArray(data.reviews) && data.reviews.length > 0) {
+        if (data.success && Array.isArray(data.reviews)) {
           setReviews(data.reviews);
         }
       })
@@ -40,20 +40,20 @@ export default function PlayerReviewsSection() {
           <div>
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-50 border border-red-200/60 text-red-600 text-xs font-mono font-bold uppercase tracking-widest mb-3">
               <Award className="w-3.5 h-3.5" />
-              <span>VERIFIED PLAYER ENDORSEMENTS</span>
+              <span>VERIFIED CUSTOMER REVIEWS</span>
             </div>
             <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-gray-950">
-              Trusted by Champions <span className="text-red-600">Across Nepal</span>
+              Feedback from <span className="text-red-600">Verified Buyers</span>
             </h2>
             <p className="text-xs sm:text-base text-gray-600 mt-2 max-w-xl font-medium leading-relaxed">
-              From Kathmandu national league contenders to academy coaches in Pokhara, hear firsthand how LOKI gear elevates performance.
+              Read reviews from customers whose orders have been delivered.
             </p>
           </div>
 
           {/* Social Proof Metric Badge */}
           <div className="flex items-center gap-3 sm:gap-4 bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-gray-200/80 shadow-sm self-start md:self-end">
             <div className="flex flex-col items-center justify-center pr-3 sm:pr-4 border-r border-gray-100">
-              <span className="text-xl sm:text-2xl font-black text-gray-950">4.9</span>
+              <span className="text-xl sm:text-2xl font-black text-gray-950">{displayReviews.length ? (displayReviews.reduce((sum, review) => sum + review.rating, 0) / displayReviews.length).toFixed(1) : "—"}</span>
               <div className="flex text-amber-400">
                 {[...Array(5)].map((_, i) => (
                   <Star key={i} className="w-3 sm:w-3.5 h-3 sm:h-3.5 fill-amber-400" />
@@ -62,10 +62,10 @@ export default function PlayerReviewsSection() {
             </div>
             <div>
               <span className="text-xs font-bold text-gray-950 block">
-                240+ Match Tested
+                {displayReviews.length} Verified Reviews
               </span>
               <span className="text-[10px] sm:text-[11px] text-gray-500 block">
-                Official Club Players &amp; Coaches
+                From delivered customer orders
               </span>
             </div>
           </div>

@@ -11,7 +11,16 @@ export async function GET() {
       .eq("key", "general")
       .maybeSingle();
 
-    const settings = record?.value ? { ...DEFAULT_STORE_SETTINGS, ...record.value } : DEFAULT_STORE_SETTINGS;
+    const settings = record?.value
+      ? {
+          ...DEFAULT_STORE_SETTINGS,
+          ...record.value,
+          freeShippingThreshold: Math.max(
+            20000,
+            Number(record.value.freeShippingThreshold) || DEFAULT_STORE_SETTINGS.freeShippingThreshold
+          ),
+        }
+      : DEFAULT_STORE_SETTINGS;
 
     return NextResponse.json(
       {

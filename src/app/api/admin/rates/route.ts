@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getVerifiedAdmin } from "@/lib/adminAuthServer";
 import { createAdminClient } from "@/lib/supabase/server";
 
-export const DEFAULT_RATE_SHEET_ITEMS = [
+const DEFAULT_RATE_SHEET_ITEMS = [
   {
     sku: "LK-D10-CB",
     name: "LOKI Dragon 10 Carbon Racket",

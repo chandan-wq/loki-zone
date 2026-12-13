@@ -20,7 +20,7 @@ export default function ShippingPolicyPage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="p-5 rounded-2xl bg-gray-50 border border-gray-100">
             <Truck className="w-5 h-5 text-red-600 mb-2" />
-            <h4 className="font-bold text-xs text-gray-900">Free Over NPR 2,000</h4>
+            <h4 className="font-bold text-xs text-gray-900">Free Over NPR 20,000</h4>
             <p className="text-[11px] text-gray-500 mt-1">
               Zero delivery charge nationwide on qualifying orders.
             </p>

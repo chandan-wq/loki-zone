@@ -47,7 +47,7 @@ export default function FinalCTASection() {
             {/* Subtitle */}
             <p className="text-xs sm:text-base lg:text-lg text-neutral-300 max-w-2xl mx-auto font-medium leading-relaxed">
               {ctaBanner.subtitle ||
-                "Free nationwide delivery on orders over NPR 2,000. 100% genuine ITTF approved products."}
+                "Free nationwide delivery on orders over NPR 20,000. 100% genuine ITTF approved products."}
             </p>
 
             {/* Action Buttons */}

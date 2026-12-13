@@ -27,11 +27,12 @@ import {
 } from "lucide-react";
 import { useCartStore } from "@/store/useCartStore";
 import { useAdminStore } from "@/store/useAdminStore";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { resolveAdminRole, extractClerkEmail } from "@/lib/adminAuth";
 import SearchModal from "./SearchModal";
 
 const DEFAULT_ANNOUNCEMENT =
-  "🚚 Free Nationwide Delivery on orders over NPR 2,000 | Official ITTF 2026 Collection Live";
+  "🚚 Free Nationwide Delivery on orders over NPR 20,000 | Official ITTF 2026 Collection Live";
 
 export default function Navbar() {
   const [isMounted, setIsMounted] = useState(false);
@@ -63,6 +64,10 @@ export default function Navbar() {
   const { signOut } = useClerk();
   const { openCart, getItemCount } = useCartStore();
   const { storeSettings, setStoreSettings, logoutAdmin, syncProductsFromDB } = useAdminStore();
+  const whatsappSupportUrl = buildWhatsAppUrl(
+    storeSettings.whatsappNumber || "",
+    "Namaste! I need help with a table tennis product."
+  );
 
   // Sync store settings (announcement bar, contact) live from database
   useEffect(() => {
@@ -773,19 +778,30 @@ export default function Navbar() {
                       <Truck className="w-4 h-4 text-red-600 shrink-0" />
                       <span className="truncate">Track Order</span>
                     </Link>
-                    <a
-                      href="https://wa.me/9779800000000"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-2 p-2 bg-white rounded-xl border border-gray-200/60 text-xs font-bold text-gray-800 hover:border-gray-300 transition shadow-2xs"
-                    >
-                      <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span className="truncate">WhatsApp</span>
-                    </a>
+                    {whatsappSupportUrl ? (
+                      <a
+                        href={whatsappSupportUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 p-2 bg-white rounded-xl border border-gray-200/60 text-xs font-bold text-gray-800 hover:border-gray-300 transition shadow-2xs"
+                      >
+                        <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span className="truncate">WhatsApp</span>
+                      </a>
+                    ) : (
+                      <Link
+                        href="/contact"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="flex items-center gap-2 p-2 bg-white rounded-xl border border-gray-200/60 text-xs font-bold text-gray-800 hover:border-gray-300 transition shadow-2xs"
+                      >
+                        <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span className="truncate">Contact Us</span>
+                      </Link>
+                    )}
                   </div>
                   <div className="text-[10px] text-gray-500 px-1 flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>Free Kathmandu delivery over NPR 2,000 · COD Nationwide</span>
+                    <span>Free delivery on orders over NPR 20,000 · COD Nationwide</span>
                   </div>
                 </div>
               </div>

@@ -15,10 +15,11 @@ import {
 import { useCartStore } from "@/store/useCartStore";
 import { useAdminStore, AdminOrder } from "@/store/useAdminStore";
 import { extractClerkEmail } from "@/lib/adminAuth";
+import { createWhatsAppOrderUrl } from "@/lib/whatsapp";
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { user, isLoaded: isUserLoaded, isSignedIn } = useUser();
+  const { user, isLoaded: isUserLoaded } = useUser();
   const {
     items,
     getCartTotal,
@@ -32,11 +33,10 @@ export default function CheckoutPage() {
   const { storeSettings, coupons, createOrder, incrementCouponUsage } =
     useAdminStore();
 
-  const [paymentMethod, setPaymentMethod] = useState<
-    "cod" | "esewa" | "khalti" | "fonepay"
-  >("cod");
+  const paymentMethod = "cod" as const;
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+
 
   // Promo code local input
   const [promoInput, setPromoInput] = useState("");
@@ -73,13 +73,6 @@ export default function CheckoutPage() {
     }
   }, [user, syncedUserId, userFullName, userEmail]);
 
-  // Redirect unauthenticated visitors to login immediately
-  useEffect(() => {
-    if (isUserLoaded && !isSignedIn) {
-      router.replace("/login?redirect_url=/checkout");
-    }
-  }, [isUserLoaded, isSignedIn, router]);
-
   const subtotal = getCartTotal();
   const discountAmount = getDiscountAmount(subtotal);
 
@@ -93,7 +86,7 @@ export default function CheckoutPage() {
     ? storeSettings.deliveryInsideValley || 100
     : storeSettings.deliveryOutsideValley || 250;
 
-  const freeThreshold = storeSettings.freeShippingThreshold || 2000;
+  const freeThreshold = storeSettings.freeShippingThreshold || 20000;
   const isFreeShipping = subtotal - discountAmount >= freeThreshold || subtotal === 0;
   const shippingFee = isFreeShipping ? 0 : standardShipping;
   const grandTotal = Math.max(0, subtotal - discountAmount + shippingFee);
@@ -192,15 +185,7 @@ export default function CheckoutPage() {
 
     setIsSubmitting(true);
 
-    const paymentMethodMap: Record<
-      typeof paymentMethod,
-      AdminOrder["paymentMethod"]
-    > = {
-      esewa: "eSewa",
-      khalti: "Khalti",
-      fonepay: "Fonepay",
-      cod: "Cash on Delivery",
-    };
+    const paymentMethodLabel: AdminOrder["paymentMethod"] = "Cash on Delivery";
 
     try {
       const idempotencyKey = `idemp_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
@@ -230,11 +215,6 @@ export default function CheckoutPage() {
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        if (res.status === 401) {
-          alert("Your session has expired. Please sign in to complete your order.");
-          router.replace("/login?redirect_url=/checkout");
-          return;
-        }
         throw new Error(data.error || "Failed to process order.");
       }
 
@@ -244,7 +224,7 @@ export default function CheckoutPage() {
       // 1. Dispatch order to local store for UI continuity
       const newOrder: AdminOrder = {
         id: orderId,
-        userId: user?.id,
+        userId: user?.id || "guest",
         customerName: formData.fullName,
         phone: formData.phone,
         email: formData.email,
@@ -253,7 +233,7 @@ export default function CheckoutPage() {
         subtotal: data.subtotal,
         deliveryFee: data.deliveryFee,
         total: finalTotal,
-        paymentMethod: paymentMethodMap[paymentMethod],
+        paymentMethod: paymentMethodLabel,
         status: "Pending Confirmation",
         date: new Date().toLocaleDateString("en-US", {
           month: "short",
@@ -282,13 +262,37 @@ export default function CheckoutPage() {
       // 3. Clear cart
       clearCart();
       removeCoupon();
-
-      // 4. Redirect to order confirmation with verified CT order ID
-      router.push(
-        `/order-confirmation?orderId=${orderId}&total=${finalTotal}&method=${encodeURIComponent(
-          paymentMethodMap[paymentMethod]
-        )}`
+      const orderWhatsAppUrl = createWhatsAppOrderUrl(
+        storeSettings.whatsappNumber,
+        {
+          orderId,
+          customerName: formData.fullName,
+          phone: formData.phone,
+          email: formData.email,
+          city: formData.city,
+          address: formData.address,
+          notes: formData.notes,
+          items: items.map((item) => ({
+            name: item.name,
+            quantity: item.quantity,
+            price: item.price,
+          })),
+          subtotal: data.subtotal,
+          deliveryFee: data.deliveryFee,
+          grandTotal: finalTotal,
+        }
       );
+      if (orderWhatsAppUrl) {
+        try {
+          sessionStorage.setItem(
+            "pendingOrderWhatsApp",
+            JSON.stringify({ orderId, url: orderWhatsAppUrl })
+          );
+        } catch {
+          // The order is already saved; WhatsApp remains an optional follow-up.
+        }
+      }
+      router.push(`/order-confirmation?orderId=${orderId}&total=${finalTotal}&method=${encodeURIComponent(paymentMethodLabel)}`);
     } catch (err: unknown) {
       console.error("[Checkout Error]:", err);
       alert(
@@ -300,13 +304,13 @@ export default function CheckoutPage() {
     }
   };
 
-  // Guard checkout view until customer authentication is fully verified
-  if (!isUserLoaded || !isSignedIn || !user) {
+  // Customer profile data is optional; checkout is open to guest customers.
+  if (!isUserLoaded) {
     return (
       <div className="min-h-screen bg-gray-50/70 flex flex-col items-center justify-center p-4">
         <div className="w-10 h-10 border-2 border-red-600 border-t-transparent rounded-full animate-spin mb-4" />
         <p className="text-xs font-bold text-gray-700 tracking-wide uppercase">
-          Verifying secure customer checkout...
+          Preparing checkout...
         </p>
       </div>
     );
@@ -375,7 +379,7 @@ export default function CheckoutPage() {
 
                   <div className="sm:col-span-2">
                     <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                      Email Address (For Receipt &amp; Tracking) *
+                    Email Address (For Receipt &amp; Tracking) *
                     </label>
                     <input
                       type="email"
@@ -457,8 +461,7 @@ export default function CheckoutPage() {
                 <div className="space-y-3 sm:space-y-4">
                   {/* Cash on Delivery - Primary Active Method */}
                   <div
-                    onClick={() => setPaymentMethod("cod")}
-                    className="p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border-2 border-gray-950 bg-gray-50/70 shadow-sm ring-1 ring-black/5 cursor-pointer transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
+                    className="p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border-2 border-gray-950 bg-gray-50/70 shadow-sm ring-1 ring-black/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
                   >
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 rounded-2xl bg-gray-950 text-white font-black text-sm flex items-center justify-center flex-shrink-0 shadow-md">
@@ -474,7 +477,7 @@ export default function CheckoutPage() {
                           </span>
                         </div>
                         <p className="text-xs text-gray-600 mt-1">
-                          Pay physical cash when your order arrives at your doorstep across Nepal. Our dispatch desk will call you to confirm order specifications before courier release.
+                          Pay the courier in cash when your order is delivered. Our team will contact you to confirm the order.
                         </p>
                       </div>
                     </div>
@@ -485,13 +488,12 @@ export default function CheckoutPage() {
                     </div>
                   </div>
 
-                  {/* Digital Wallets Advisory */}
                   <div className="p-4 rounded-2xl bg-gray-50 border border-dashed border-gray-200 flex items-center gap-3">
                     <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 font-bold text-xs flex items-center justify-center flex-shrink-0">
                       ℹ
                     </div>
                     <div className="text-xs text-gray-500">
-                      <strong className="text-gray-800">Online Wallets (eSewa / Khalti / Fonepay):</strong> To ensure 100% stock verification before payment, all retail orders are dispatched via Cash on Delivery. In-store or courier QR payment is available upon physical delivery.
+                      <strong className="text-gray-800">Payment:</strong> Cash on Delivery is currently available for website orders. Our team can confirm other payment options when they contact you.
                     </div>
                   </div>
                 </div>

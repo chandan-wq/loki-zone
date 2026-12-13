@@ -3,13 +3,11 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useUser } from "@clerk/nextjs";
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, ShieldCheck, Tag } from "lucide-react";
 import { useCartStore } from "@/store/useCartStore";
 import { useAdminStore } from "@/store/useAdminStore";
 
 export default function CartDrawer() {
-  const { isSignedIn } = useUser();
   const {
     items,
     isCartOpen,
@@ -30,7 +28,7 @@ export default function CartDrawer() {
   const [promoError, setPromoError] = useState("");
 
   const subtotal = getCartTotal();
-  const freeShippingThreshold = storeSettings.freeShippingThreshold || 2000;
+  const freeShippingThreshold = storeSettings.freeShippingThreshold || 20000;
   const progressToFreeShipping = Math.min(
     100,
     Math.round((subtotal / freeShippingThreshold) * 100)
@@ -370,11 +368,11 @@ export default function CartDrawer() {
                 </Link>
 
                 <Link
-                  href={isSignedIn ? "/checkout" : "/login?redirect_url=/checkout"}
+                  href="/checkout"
                   onClick={closeCart}
                   className="w-full py-3.5 bg-black hover:bg-neutral-800 text-white rounded-full font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition shadow-lg active:scale-[0.99]"
                 >
-                  {isSignedIn ? "Proceed to Checkout" : "Sign In to Checkout"} <ArrowRight className="w-4 h-4" />
+                  Proceed to Checkout <ArrowRight className="w-4 h-4" />
                 </Link>
 
                 <Link

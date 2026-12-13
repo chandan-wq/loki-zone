@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 export async function GET(req: NextRequest) {
   try {
     const adminSession = await getVerifiedAdmin(req);
-    if (!adminSession.authorized) {
+    if (!adminSession.authorized && new URL(req.url).searchParams.get("activeOnly") !== "true") {
       return NextResponse.json(
         { success: false, error: "Access denied. Admin authorization required." },
         { status: 403 }
@@ -18,21 +18,32 @@ export async function GET(req: NextRequest) {
       .select("*")
       .order("created_at", { ascending: false });
 
+    const visibleCoupons = new URL(req.url).searchParams.get("activeOnly") === "true"
+      ? (coupons || []).filter((coupon) => coupon.active)
+      : coupons || [];
+
     if (error) {
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 
-    const mapped = (coupons || []).map((c) => ({
+    const mapped = visibleCoupons.map((c) => ({
       code: c.code,
       discountType: c.discount_type || "percent",
       discountValue: Number(c.discount_value) || 0,
       minSpend: Number(c.min_spend) || 0,
       active: Boolean(c.active),
-      usageCount: Number(c.usage_count) || 0,
+      ...(new URL(req.url).searchParams.get("activeOnly") === "true"
+        ? {}
+        : { usageCount: Number(c.usage_count) || 0 }),
       createdAt: c.created_at,
     }));
 
-    return NextResponse.json({ success: true, coupons: mapped });
+    return NextResponse.json(
+      { success: true, coupons: mapped },
+      new URL(req.url).searchParams.get("activeOnly") === "true"
+        ? { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } }
+        : undefined
+    );
   } catch (err: any) {
     if (err && typeof err === "object" && "digest" in err) {
       throw err;

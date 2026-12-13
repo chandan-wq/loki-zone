@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
       quantity: Math.max(1, Math.min(10, Number(item.quantity) || 1)),
     }));
 
-    // Server-side verified Clerk authentication - Mandatory Customer Login
+    // Customer sign-in is optional; attach a verified Clerk identity when present.
     let verifiedClerkId: string | null = null;
     let verifiedClerkEmail: string | null = null;
     try {
@@ -122,16 +122,6 @@ export async function POST(req: NextRequest) {
       }
     } catch (authErr) {
       console.warn("[Checkout Auth Exception]:", authErr);
-    }
-
-    if (!verifiedClerkId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Authentication required. Please sign in to complete your order.",
-        },
-        { status: 401 }
-      );
     }
 
     const resolvedEmail = verifiedClerkEmail || email?.trim() || null;

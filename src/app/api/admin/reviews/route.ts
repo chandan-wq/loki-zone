@@ -2,52 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getVerifiedAdmin } from "@/lib/adminAuthServer";
 import { createAdminClient } from "@/lib/supabase/server";
 
-export const DEFAULT_REVIEWS = [
-  {
-    id: "REV-001",
-    player_name: "Rohan Sharma",
-    role_or_club: "National League Player • Kathmandu TT Club",
-    rating: 5,
-    equipment: "LOKI Dragon 10 Carbon Racket",
-    comment: "The LOKI Dragon 10 Carbon blade offers phenomenal crispness on third-ball attacks. Outstanding speed with no loss of touch on short pushes. Arrived in Kathmandu within 24 hours!",
-    date: "Oct 15, 2026",
-    verified: true,
-    is_approved: true,
-  },
-  {
-    id: "REV-002",
-    player_name: "Aayush Adhikari",
-    role_or_club: "Pokhara Table Tennis Academy",
-    rating: 5,
-    equipment: "LOKI RXTON 3 Rubber Sheet",
-    comment: "The arc and spin generation on topspin loop drives with RXTON 3 is massive. Very grippy top sheet and resilient sponge. Best genuine TT equipment shop in Nepal.",
-    date: "Oct 10, 2026",
-    verified: true,
-    is_approved: true,
-  },
-  {
-    id: "REV-003",
-    player_name: "Bikash Shrestha",
-    role_or_club: "Senior Coach • Lalitpur Club",
-    rating: 5,
-    equipment: "LOKI Tournament Series",
-    comment: "Finally, an authorized supplier in Nepal delivering genuine ITTF-certified gear without exaggerated grey-market prices. Recommended to all our junior and senior squad members.",
-    date: "Sep 28, 2026",
-    verified: true,
-    is_approved: true,
-  },
-  {
-    id: "REV-004",
-    player_name: "Suman Thapa",
-    role_or_club: "Inter-College Champion • New Baneshwor",
-    rating: 5,
-    equipment: "LOKI Swift Court Shoes",
-    comment: "The gum rubber outsole grip on the Swift shoes completely stops court slipping during lateral recovery steps. Lightweight, cushioned, and very durable.",
-    date: "Sep 18, 2026",
-    verified: true,
-    is_approved: true,
-  },
-];
+
 
 export async function GET(req: NextRequest) {
   try {
@@ -68,17 +23,6 @@ export async function GET(req: NextRequest) {
     if (error) {
       console.error("[Admin Reviews GET Error]:", error);
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
-    }
-
-    // Auto-seed if empty
-    if (!dbReviews || dbReviews.length === 0) {
-      const { error: seedError } = await supabase.from("reviews").upsert(DEFAULT_REVIEWS);
-      if (!seedError) {
-        return NextResponse.json({
-          success: true,
-          reviews: DEFAULT_REVIEWS.map(mapReviewFromDb),
-        });
-      }
     }
 
     return NextResponse.json({
@@ -113,11 +57,19 @@ export async function POST(req: NextRequest) {
       equipment: String(body.equipment || "LOKI Tournament Gear").trim(),
       comment: String(body.comment || "").trim(),
       date: String(body.date || new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })),
-      verified: body.verified !== undefined ? Boolean(body.verified) : true,
+      // Preserve purchase verification only when updating an existing
+      // customer-submitted review. Admin-created testimonials cannot grant it.
+      verified: false,
       is_approved: body.isApproved !== undefined ? Boolean(body.isApproved) : true,
     };
 
     const supabase = createAdminClient();
+    const { data: existingReview } = await supabase
+      .from("reviews")
+      .select("verified")
+      .eq("id", id)
+      .maybeSingle();
+    row.verified = Boolean(existingReview?.verified);
     const { data: saved, error } = await supabase
       .from("reviews")
       .upsert(row, { onConflict: "id" })
@@ -183,5 +135,6 @@ function mapReviewFromDb(row: any) {
     comment: row.comment,
     date: row.date,
     verified: Boolean(row.verified),
+    isApproved: Boolean(row.is_approved),
   };
 }

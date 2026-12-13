@@ -167,7 +167,7 @@ function LokiAIAgentContent() {
       } catch {}
 
       try {
-        const cRes = await fetch("/api/admin/coupons");
+      const cRes = await fetch("/api/admin/coupons?activeOnly=true");
         if (cRes.ok) {
           const cData = await cRes.json();
           if (cData.success && Array.isArray(cData.coupons)) {
@@ -656,7 +656,7 @@ function generateRateGroundedResponse(
     return {
       id: `ai-${Date.now()}`,
       sender: "ai",
-      text: `Kathmandu warehouse ma basera live orders herdai chhu bro! Tapaiko TT game kasto chaldai chha?`,
+      text: `Ma website ko TT gear assistant hu bro. Order status herna ma sakdina, tara products, bat suggestions ra delivery ko barema help garna sakchhu. Tapailai ke chahiyo?`,
       timestamp: "Just now",
       badge: "ONLINE",
       quickActions: [
@@ -670,7 +670,7 @@ function generateRateGroundedResponse(
     return {
       id: `ai-${Date.now()}`,
       sender: "ai",
-      text: `Hamro main showroom ra warehouse Kathmandu ma chha bro! Yatai bata valley bhari 24 hours ma ra bahira express courier bata deliver hunchha. Tapai kata bata ho?`,
+      text: `Please check our Contact page for current showroom and delivery details. Tell me your city and I can show the delivery charge configured for it.`,
       timestamp: "Just now",
       badge: "KTM HUB",
       quickActions: [
@@ -779,10 +779,13 @@ function generateRateGroundedResponse(
   if (
     has(/\b(pasal\s*kata|showroom|location|store\s*kata|address|thamel|kathmandu|contact|phone|whatsapp|number|call)\b/i)
   ) {
+    const contact = settings.whatsappNumber
+      ? `WhatsApp: ${settings.whatsappNumber}.`
+      : "Please use our Contact page for the current phone and WhatsApp details.";
     return {
       id: `ai-${Date.now()}`,
       sender: "ai",
-      text: `Hamro showroom ra warehouse Kathmandu ma chha bro. Support WhatsApp: +977 9800000000 ho. Online order garda COD ya eSewa bata tirna milchha!`,
+      text: `Contact our team here: [Contact page](/contact). ${contact} Online checkout supports Cash on Delivery.`,
       timestamp: "Just now",
       badge: "LOCATION",
       quickActions: [
@@ -799,7 +802,7 @@ function generateRateGroundedResponse(
     return {
       id: `ai-${Date.now()}`,
       sender: "ai",
-      text: `100% original ITTF certified ho bro! Hami official LOKI distributor hau, sealed box aauchha ra 7-day replacement guarantee pani chha.`,
+      text: `Product authenticity and ITTF status depend on the specific item. Check its product details for listed certification or warranty; if anything is missing, send us the product name and our team can confirm before you order.`,
       timestamp: "Just now",
       badge: "ITTF GUARANTEE",
       recommendedProducts: inStockProducts.slice(0, 2),
@@ -817,7 +820,7 @@ function generateRateGroundedResponse(
     return {
       id: `ai-${Date.now()}`,
       sender: "ai",
-      text: `Cash on Delivery (COD) chha bro — saman aayepaxi haat ma paisa tirna milchha. Sathai eSewa, Khalti, ya Fonepay QR bata pani sajilai payment hunchha!`,
+      text: `Website checkout ma ahile Cash on Delivery (COD) available chha. Aru payment option chahiyo bhane order agadi hamro team sanga confirm garnus.`,
       timestamp: "Just now",
       badge: "PAYMENT",
       quickActions: [
@@ -834,7 +837,7 @@ function generateRateGroundedResponse(
     return {
       id: `ai-${Date.now()}`,
       sender: "ai",
-      text: `Kathmandu Valley bhari **NPR ${settings.deliveryInsideValley}** parcha (24 hours ma aipugcha), valley bahira **NPR ${settings.deliveryOutsideValley}** parcha bro.\n\nTara NPR ${settings.freeShippingThreshold.toLocaleString()} bhanda mathi ko order ma delivery **bilkul FREE** chha!`,
+      text: `Kathmandu Valley delivery is **NPR ${settings.deliveryInsideValley}**; outside the Valley it is **NPR ${settings.deliveryOutsideValley}**. Delivery timing depends on your address and courier.\n\nOrders of NPR ${settings.freeShippingThreshold.toLocaleString()} or more get free delivery.`,
       timestamp: "Just now",
       badge: "DELIVERY",
       quickActions: [
@@ -851,7 +854,7 @@ function generateRateGroundedResponse(
       return {
         id: `ai-${Date.now()}`,
         sender: "ai",
-        text: `Ahile sidhai gear ma factory discount lagisakeko chha bro! NPR ${settings.freeShippingThreshold.toLocaleString()} mathi free delivery pani chha.`,
+        text: `There are no active coupon codes listed right now. Orders of NPR ${settings.freeShippingThreshold.toLocaleString()} or more qualify for free delivery.`,
         timestamp: "Just now",
         badge: "OFFER",
         quickActions: [
@@ -922,7 +925,7 @@ function generateRateGroundedResponse(
     return {
       id: `ai-${Date.now()}`,
       sender: "ai",
-      text: `Butterfly / ${matchedCompetitor.toUpperCase()} hamro ma chaina bro, hami Nepal ma official LOKI ITTF ko exclusive store hau.\n\nTara Viscaria / ALC carbon blade jastai pro-level speed ra spin bhayeko hamro **Dragon 10 Carbon (NPR ${dragon10.price.toLocaleString()})** chha — dherai sasto ma tournament level performance dinchha! Tala check garnus na:`,
+      text: `${matchedCompetitor} products are not currently listed in our catalog. If you want a similar option, Dragon 10 Carbon is listed at NPR ${dragon10.price.toLocaleString()}; check the product details to compare its construction and specifications.`,
       timestamp: "Just now",
       badge: "LOKI MATCH",
       isNotFoundNotice: true,
@@ -939,7 +942,7 @@ function generateRateGroundedResponse(
     return {
       id: `ai-${Date.now()}`,
       sender: "ai",
-      text: `Tapaile hamro [Order Tracking Page](/order-tracking) ma phone number ya order ID halera live delivery status herna saknu hunchha bro! Valley bhari 24 hours ma deliver hunchha.`,
+      text: `Use our [Order Tracking Page](/order-tracking) with your order ID or phone number to check the latest status. Delivery timing depends on your location and courier updates.`,
       timestamp: "Just now",
       badge: "TRACKING",
       quickActions: [
@@ -951,10 +954,13 @@ function generateRateGroundedResponse(
 
   // 17. OUT OF STOCK QUERIES
   if (has(/\b(out\s*of\s*stock|sakiyeko|sold\s*out)\b/i)) {
+    const availabilityText = inStockProducts.length
+      ? `These products are currently listed in stock: ${inStockProducts.slice(0, 4).map((product) => product.name).join(", ")}.`
+      : "I can't confirm current availability right now. Please ask our team on the Contact page before ordering.";
     return {
       id: `ai-${Date.now()}`,
       sender: "ai",
-      text: `Ahile hamro store ma main items sabai ready in-stock chhan bro! Dragon 10, Dragon 8, Swift shoes sabai warehouse ma ready chha. Kunai item chahiyeko thyo?`,
+      text: availabilityText,
       timestamp: "Just now",
       badge: "IN STOCK",
       recommendedProducts: inStockProducts.slice(0, 2),
@@ -1087,7 +1093,7 @@ function generateRateGroundedResponse(
     return {
       id: `ai-${Date.now()}`,
       sender: "ai",
-      text: `Tapai le khojnu bhayeko yo saman hamro store ma bhetiyena bro. Hamro official LOKI championship items yaha chhan, hernus na:`,
+      text: `I couldn't find that item in the current catalog. Here are products that are listed now:`,
       timestamp: "Just now",
       badge: "CATALOG",
       isNotFoundNotice: true,

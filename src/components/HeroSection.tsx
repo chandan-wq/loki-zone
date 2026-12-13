@@ -205,7 +205,7 @@ export default function HeroSection() {
                   Free Shipping
                 </h4>
                 <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 font-medium">
-                  Over NPR 2,000
+                  Over NPR 20,000
                 </p>
               </div>
             </div>

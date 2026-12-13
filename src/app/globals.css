@@ -137,6 +137,17 @@ h1, h2, h3, h4, h5, h6 {
   animation: chatDotPulse 0.5s infinite ease-in-out 0.24s;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* Universal Background Clip: Text Safeguard (Prevents unclipped neon gradient rectangle artifacts) */
 [style*="WebkitBackgroundClip"],
 [style*="-webkit-background-clip"],

@@ -201,18 +201,15 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     if (!isUserLoaded) return;
 
-    if (!user) {
-      logoutAdmin();
-      router.replace("/login");
-      return;
-    }
+    // Always check the server session; the client Clerk hook may lag on mobile.
 
-    const primaryEmail = extractClerkEmail(user) || "";
-    const initialRole = resolveAdminRole(primaryEmail, user.publicMetadata?.role);
+    const primaryEmail = user ? extractClerkEmail(user) || "" : "";
+    const initialRole = user ? resolveAdminRole(primaryEmail, user.publicMetadata?.role) : null;
 
     // Two-stage server & database verification before locking access
     const verifyAndSync = async () => {
       let verifiedRole = initialRole;
+      let verifiedEmail = primaryEmail;
 
       try {
         const headers = await getAdminAuthHeaders();
@@ -221,6 +218,7 @@ export default function AdminDashboardPage() {
           const meData = await meRes.json();
           if (meData.authorized && meData.role) {
             verifiedRole = meData.role;
+            verifiedEmail = meData.email || verifiedEmail;
           }
         }
       } catch (err) {
@@ -229,11 +227,12 @@ export default function AdminDashboardPage() {
 
       if (!verifiedRole) {
         logoutAdmin();
-        setAuthDenied(primaryEmail || "Your Account");
+        if (user) setAuthDenied(primaryEmail || "Your Account");
+        else router.replace("/login?redirect_url=%2Fadmin");
         return;
       }
 
-      loginAdmin(primaryEmail, verifiedRole);
+      loginAdmin(verifiedEmail, verifiedRole);
       setAdminRole(verifiedRole);
       setIsClientReady(true);
 
@@ -371,7 +370,7 @@ export default function AdminDashboardPage() {
       // Continue client cleanup
     }
     logoutAdmin();
-    router.replace("/login");
+    router.replace("/login?switch=true");
   };
 
   // Navigation state
@@ -530,7 +529,7 @@ export default function AdminDashboardPage() {
     rating: 5,
     equipment: "",
     comment: "",
-    verified: true,
+    verified: false,
   });
 
   // 10. FAQ CMS STATE
@@ -1258,7 +1257,8 @@ export default function AdminDashboardPage() {
       equipment: newReviewForm.equipment.trim() || "LOKI Tournament Gear",
       comment: newReviewForm.comment.trim(),
       date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-      verified: newReviewForm.verified,
+      verified: false,
+      isApproved: true,
     };
     addReview(created);
     setIsAddReviewOpen(false);
@@ -1268,7 +1268,7 @@ export default function AdminDashboardPage() {
       rating: 5,
       equipment: "",
       comment: "",
-      verified: true,
+      verified: false,
     });
     showToast(`✅ Added player review from "${created.playerName}"!`);
     try {
@@ -2394,7 +2394,7 @@ export default function AdminDashboardPage() {
                     Player Reviews &amp; Endorsements CMS
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                    Manage real match player feedback, club credentials, ratings, and equipment tags displayed in the verified social proof grid.
+                    Review customer feedback and approve verified reviews before they appear publicly.
                   </p>
                 </div>
                 <div>
@@ -2415,7 +2415,7 @@ export default function AdminDashboardPage() {
                     Active Endorsements ({reviews.length})
                   </span>
                   <span className="text-[11px] text-slate-400">
-                    Live synced to homepage with 4.9 aggregate badge
+                    Customer reviews appear after verification and approval
                   </span>
                 </div>
                 <div className="overflow-x-auto">
@@ -2426,14 +2426,15 @@ export default function AdminDashboardPage() {
                         <th className="py-3 px-4">Rating</th>
                         <th className="py-3 px-4">Equipment Tag</th>
                         <th className="py-3 px-4">Testimonial Quote</th>
-                        <th className="py-3 px-4">Status</th>
+                        <th className="py-3 px-4">Approval</th>
+                        <th className="py-3 px-4">Purchase</th>
                         <th className="py-3 px-4 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800/80">
                       {reviews.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="py-8 text-center text-slate-500">
+                          <td colSpan={7} className="py-8 text-center text-slate-500">
                             No reviews added yet. Click &quot;Add Player Review&quot; to publish one.
                           </td>
                         </tr>
@@ -2465,14 +2466,33 @@ export default function AdminDashboardPage() {
                                 &ldquo;{rev.comment}&rdquo;
                               </p>
                             </td>
+                            <td className="py-3.5 px-4">
+                              {rev.isApproved ? (
+                                <span className="text-[10px] font-bold text-emerald-400">Published</span>
+                              ) : (
+                                <button
+                                  onClick={async () => {
+                                    const headers = await getAdminAuthHeaders();
+                                    const res = await fetch("/api/admin/reviews", { method: "POST", headers, body: JSON.stringify({ ...rev, isApproved: true }) });
+                                    if (res.ok) {
+                                      const data = await res.json();
+                                      if (data.review) setReviews(reviews.map((review) => review.id === rev.id ? data.review : review));
+                                      updateReview(rev.id, { isApproved: true });
+                                      showToast("Review approved and published.");
+                                    } else showToast("Could not approve this review.");
+                                  }}
+                                  className="text-[10px] font-bold text-amber-300 hover:text-white"
+                                >Approve</button>
+                              )}
+                            </td>
                             <td className="py-3.5 px-4 whitespace-nowrap">
                               {rev.verified ? (
                                 <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/30">
                                   <CheckCircle2 className="w-3 h-3" />
-                                  <span>Verified</span>
+                                  <span>Purchase verified</span>
                                 </span>
                               ) : (
-                                <span className="text-[10px] text-slate-500">Standard</span>
+                                <span className="text-[10px] text-slate-500">Not verified</span>
                               )}
                             </td>
                             <td className="py-3.5 px-4 text-right whitespace-nowrap">
@@ -3127,6 +3147,17 @@ export default function AdminDashboardPage() {
                         className="w-full px-3 py-2 bg-[#0b0f17] border border-slate-700 rounded-xl text-white focus:outline-none focus:border-red-500"
                       />
                     </div>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-300 mb-1">WhatsApp Business Number (international format)</label>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      placeholder="97798XXXXXXXX"
+                      value={settingsForm.whatsappNumber}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, whatsappNumber: e.target.value.replace(/\D/g, "") })}
+                      className="w-full px-3 py-2 bg-[#0b0f17] border border-slate-700 rounded-xl text-white focus:outline-none focus:border-red-500"
+                    />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
@@ -5054,17 +5085,7 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="flex items-center gap-2 cursor-pointer pt-1">
-                  <input
-                    type="checkbox"
-                    checked={newReviewForm.verified}
-                    onChange={(e) => setNewReviewForm({ ...newReviewForm, verified: e.target.checked })}
-                    className="w-4 h-4 rounded text-red-600 bg-slate-900 border-slate-700"
-                  />
-                  <span className="font-bold text-slate-200">Show &ldquo;Verified Player&rdquo; Green Badge</span>
-                </label>
-              </div>
+              <p className="text-xs text-slate-400">Admin-added reviews are marked unverified. The verified badge is reserved for reviews linked to a delivered order.</p>
 
               <div>
                 <label className="block font-bold text-slate-300 mb-1">Review Testimonial *</label>

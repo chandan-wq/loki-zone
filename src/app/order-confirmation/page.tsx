@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   MapPin,
   Truck,
+  MessageCircle,
 } from "lucide-react";
 import { useAdminStore } from "@/store/useAdminStore";
 
@@ -43,6 +44,18 @@ function OrderConfirmationContent() {
 
   const { orders } = useAdminStore();
   const matchedOrder = orders.find((o) => o.id === orderId);
+  const [whatsappOrderUrl, setWhatsappOrderUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const pending = JSON.parse(sessionStorage.getItem("pendingOrderWhatsApp") || "null");
+      if (pending?.orderId === orderId && typeof pending.url === "string") {
+        setWhatsappOrderUrl(pending.url);
+      }
+    } catch {
+      setWhatsappOrderUrl(null);
+    }
+  }, [orderId]);
 
   return (
     <div className="bg-gray-50/70 min-h-screen py-16">
@@ -160,6 +173,17 @@ function OrderConfirmationContent() {
 
           {/* Action CTAs */}
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+            {whatsappOrderUrl && (
+              <a
+                href={whatsappOrderUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full sm:w-auto px-7 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full text-xs font-bold transition flex items-center justify-center gap-2 shadow-lg"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>Send order details to Ritiz on WhatsApp</span>
+              </a>
+            )}
             <Link
               href={`/order-tracking?id=${encodeURIComponent(orderId)}`}
               className="w-full sm:w-auto px-7 py-3.5 bg-red-600 hover:bg-red-700 text-white rounded-full text-xs font-bold transition flex items-center justify-center gap-2 shadow-lg shadow-red-600/25"

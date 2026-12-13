@@ -6,10 +6,11 @@ export const DEFAULT_STORE_SETTINGS = {
   storeName: "LOKI ZONE NEPAL",
   supportPhone: "+977 9841-000000",
   supportEmail: "support@lokizone.com.np",
-  announcementText: "🚀 Free Nationwide Delivery on orders over NPR 2,000 | Official ITTF 2026 Collection Live",
+  announcementText: "🚀 Free Nationwide Delivery on orders over NPR 20,000 | Official ITTF 2026 Collection Live",
   deliveryInsideValley: 100,
   deliveryOutsideValley: 250,
-  freeShippingThreshold: 2000,
+  freeShippingThreshold: 20000,
+  whatsappNumber: "",
   vatRate: 0,
 };
 
@@ -38,7 +39,16 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const settings = record?.value ? { ...DEFAULT_STORE_SETTINGS, ...record.value } : DEFAULT_STORE_SETTINGS;
+    const settings = record?.value
+      ? {
+          ...DEFAULT_STORE_SETTINGS,
+          ...record.value,
+          freeShippingThreshold: Math.max(
+            20000,
+            Number(record.value.freeShippingThreshold) || DEFAULT_STORE_SETTINGS.freeShippingThreshold
+          ),
+        }
+      : DEFAULT_STORE_SETTINGS;
 
     return NextResponse.json({
       success: true,
@@ -76,6 +86,7 @@ export async function POST(req: NextRequest) {
       deliveryInsideValley,
       deliveryOutsideValley,
       freeShippingThreshold,
+      whatsappNumber,
       vatRate,
     } = body;
 
@@ -86,7 +97,8 @@ export async function POST(req: NextRequest) {
       announcementText: String(announcementText || DEFAULT_STORE_SETTINGS.announcementText).trim(),
       deliveryInsideValley: Math.max(0, Number(deliveryInsideValley) || 0),
       deliveryOutsideValley: Math.max(0, Number(deliveryOutsideValley) || 0),
-      freeShippingThreshold: Math.max(0, Number(freeShippingThreshold) || 0),
+      freeShippingThreshold: Math.max(20000, Number(freeShippingThreshold) || 20000),
+      whatsappNumber: String(whatsappNumber || "").replace(/[^0-9]/g, ""),
       vatRate: Math.max(0, Number(vatRate) || 0),
     };
 

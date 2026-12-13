@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useUser } from "@clerk/nextjs";
 import {
   ShoppingBag,
   Trash2,
@@ -20,7 +19,6 @@ import { useCartStore } from "@/store/useCartStore";
 import { useAdminStore } from "@/store/useAdminStore";
 
 export default function CartPage() {
-  const { isSignedIn } = useUser();
   const {
     items,
     updateQuantity,
@@ -40,7 +38,7 @@ export default function CartPage() {
   const [orderNote, setOrderNote] = useState("");
 
   const subtotal = getCartTotal();
-  const freeShippingThreshold = storeSettings.freeShippingThreshold || 2000;
+  const freeShippingThreshold = storeSettings.freeShippingThreshold || 20000;
   const progressToFreeShipping = Math.min(
     100,
     Math.round((subtotal / freeShippingThreshold) * 100)
@@ -408,10 +406,10 @@ export default function CartPage() {
                 </dl>
 
                 <Link
-                  href={isSignedIn ? "/checkout" : "/login?redirect_url=/checkout"}
+                  href="/checkout"
                   className="w-full py-3.5 sm:py-4 bg-red-600 hover:bg-red-700 text-white rounded-full font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-xl shadow-red-600/30 text-center"
                 >
-                  <span>{isSignedIn ? "Proceed to Checkout" : "Sign In to Checkout"}</span>
+                  <span>Proceed to Checkout</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
 

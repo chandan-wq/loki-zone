@@ -11,5 +11,5 @@ export default async function AdminLoginPage() {
   if (adminSession.authorized) {
     redirect("/admin");
   }
-  redirect("/login?redirect_url=/admin");
+  redirect("/login?redirect_url=%2Fadmin");
 }
