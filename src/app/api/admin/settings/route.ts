@@ -10,7 +10,7 @@ export const DEFAULT_STORE_SETTINGS = {
   deliveryInsideValley: 100,
   deliveryOutsideValley: 250,
   freeShippingThreshold: 20000,
-  whatsappNumber: "",
+  whatsappNumber: "9779709733766",
   vatRate: 0,
 };
 

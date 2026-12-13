@@ -825,7 +825,7 @@ export const useAdminStore = create<AdminState>()(
     deliveryInsideValley: 100,
     deliveryOutsideValley: 250,
     freeShippingThreshold: 20000,
-    whatsappNumber: "",
+    whatsappNumber: "9779709733766",
     vatRate: 0,
   },
 
